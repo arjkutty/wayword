@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Word Grid Battle</title>
+  <style> * { margin: 0; padding: 0; box-sizing: border-box; } body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; } .container { background: white; border-radius: 20px; padding: 20px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); max-width: 500px; margin: 0 auto; } h1 { text-align: center; color: #333; margin-bottom: 20px; font-size: 1.8em; } .button { background: #667eea; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-size: 1em; cursor: pointer; width: 100%; margin-bottom: 10px; } .button:active { background: #5568d3; } .info-box { background: #e3f2fd; border: 2px solid #2196f3; padding: 15px; border-radius: 8px; margin-bottom: 20px; font-size: 0.9em; } .share-box { background: #f8f9fa; padding: 15px; border-radius: 10px; margin-bottom: 20px; } .share-box h3 { font-size: 1em; margin-bottom: 10px; color: #666; } .game-url { background: white; padding: 10px; border: 2px solid #667eea; border-radius: 5px; word-break: break-all; font-size: 0.8em; margin-bottom: 10px; color: #667eea; font-weight: bold; } .input-group { margin-bottom: 20px; } .input-group label { display: block; margin-bottom: 8px; font-weight: 600; } .input-group input { width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 1em; } .players { display: flex; justify-content: space-between; margin-bottom: 15px; gap: 10px; } .player { flex: 1; padding: 12px; border-radius: 10px; text-align: center; } .player.player1 { background: #e3f2fd; border: 3px solid #2196f3; } .player.player2 { background: #fce4ec; border: 3px solid #e91e63; } .player.active { box-shadow: 0 0 15px rgba(0, 0, 0, 0.3); } .player-name { font-weight: bold; font-size: 1em; margin-bottom: 5px; } .player-score { font-size: 1.3em; color: #333; } .turn-indicator { text-align: center; font-size: 1.1em; margin-bottom: 15px; color: #333; font-weight: 600; padding: 10px; background: #fff3cd; border-radius: 8px; } .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 20px; } .cell { aspect-ratio: 1; border: 2px solid #ddd; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 1.3em; font-weight: bold; cursor: pointer; background: white; -webkit-tap-highlight-color: transparent; } .cell.filled { cursor: default; } .cell.player1 { background: #e3f2fd; color: #2196f3; border-color: #2196f3; } .cell.player2 { background: #fce4ec; color: #e91e63; border-color: #e91e63; } .letter-input { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 25px; border-radius: 15px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4); display: none; z-index: 1000; } .letter-input.active { display: block; } .letter-input input { width: 70px; height: 70px; text-align: center; font-size: 2em; border: 2px solid #667eea; border-radius: 10px; margin-bottom: 15px; text-transform: uppercase; } .letter-input-buttons { display: flex; gap: 10px; } .letter-input-buttons button { flex: 1; } .overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5); display: none; z-index: 999; } .overlay.active { display: block; } .waiting { text-align: center; padding: 20px; color: #666; font-style: italic; } .results { text-align: center; } .results h2 { margin-bottom: 20px; color: #333; } .final-scores { display: flex; justify-content: space-around; margin-bottom: 20px; } .final-score { text-align: center; padding: 15px; border-radius: 10px; flex: 1; margin: 0 5px; } .final-score.player1 { background: #e3f2fd; } .final-score.player2 { background: #fce4ec; } .final-score.winner { border: 3px solid #ffd700; } .final-score-value { font-size: 2em; font-weight: bold; } .word-list { background: #f8f9fa; padding: 15px; border-radius: 10px; margin-bottom: 20px; max-height: 250px; overflow-y: auto; } .word-list h3 { margin-bottom: 10px; font-size: 1em; } .word-item { padding: 6px; margin-bottom: 4px; border-radius: 5px; display: flex; justify-content: space-between; font-size: 0.9em; } .word-item.player1 { background: #e3f2fd; } .word-item.player2 { background: #fce4ec; } .refresh-note { text-align: center; font-size: 0.85em; color: #666; margin-top: 15px; font-style: italic; } @keyframes wordComplete { 0% { transform: scale(1); } 50% { transform: scale(1.1); background: #ffd700; } 100% { transform: scale(1); } } .word-complete { animation: wordComplete 0.6s ease-in-out; } .score-popup { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #ffd700; color: #333; padding: 20px 40px; border-radius: 15px; font-size: 1.5em; font-weight: bold; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); z-index: 2000; display: none; } .score-popup.show { display: block; animation: popupFade 2s ease-in-out; } @keyframes popupFade { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } 80% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); } } </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Word Grid Battle</h1>
+
+    <div id="setupScreen">
+      <div class="info-box">
+        <strong>How to play:</strong> Take turns placing letters on the 6x6 grid...
+      </div>
+
+      <button class="button" onclick="createGame()">Create New Game</button>
+
+      <div style="text-align: center; margin: 20px 0; color: #666;">- OR -</div>
+
+      <div class="input-group">
+        <label>Join Existing Game:</label>
+        <input type="text" id="joinCode" placeholder="Enter game code (e.g., ABC123)">
+        <button class="button" onclick="joinGame()">Join Game</button>
+      </div>
+      <div id="setupError" style="color: red; text-align: center; margin-top: 10px;"></div>
+    </div>
+
+    <div id="gameScreen" style="display: none;">
+      <div class="share-box" id="shareBox">
+        <h3>Share with your opponent:</h3>
+        <div class="game-url" id="gameUrl"></div>
+        <button class="button" onclick="copyLink(event)">Copy Link</button>
+      </div>
+
+      <div id="waitingArea" class="waiting">
+        Waiting for opponent to join...
+      </div>
+
+      <div id="gameArea" style="display: none;">
+        <div class="players">
+          <div class="player player1" id="player1Info">
+            <div class="player-name">Player 1</div>
+            <div class="player-score" id="player1Score">?</div>
+          </div>
+          <div class="player player2" id="player2Info">
+            <div class="player-name">Player 2</div>
+            <div class="player-score" id="player2Score">?</div>
+          </div>
+        </div>
+
+        <div class="turn-indicator" id="turnIndicator"></div>
+
+        <div class="grid" id="grid"></div>
+      </div>
+    </div>
+
+    <div id="resultsScreen" style="display: none;">
+      <div id="finalBoardView">
+        <h2 style="text-align: center; margin-bottom: 20px;">Game Complete!</h2>
+        
+        <div class="players">
+          <div class="player player1">
+            <div class="player-name">Player 1</div>
+            <div class="player-score" id="finalPlayer1ScorePreview">0</div>
+          </div>
+          <div class="player player2">
+            <div class="player-name">Player 2</div>
+            <div class="player-score" id="finalPlayer2ScorePreview">0</div>
+          </div>
+        </div>
+
+        <div class="grid" id="finalGrid"></div>
+        <button class="button" onclick="showScoreDetails()">View Score Breakdown</button>
+      </div>
+
+      <div id="scoreDetailsView" style="display: none;">
+        <div class="results">
+          <h2 id="winnerText"></h2>
+          
+          <div class="final-scores">
+            <div class="final-score player1" id="finalPlayer1">
+              <div class="final-score-label">Player 1</div>
+              <div class="final-score-value" id="finalPlayer1Score">0</div>
+            </div>
+            <div class="final-score player2" id="finalPlayer2">
+              <div class="final-score-label">Player 2</div>
+              <div class="final-score-value" id="finalPlayer2Score">0</div>
+            </div>
+          </div>
+
+          <div class="word-list" id="wordList"></div>
+
+          <button class="button" onclick="showFinalBoard()">Back to Board</button>
+          <button class="button" onclick="newGame()">Start New Game</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay"></div>
+  <div class="letter-input" id="letterInput">
+    <input type="text" id="letterField" maxlength="1">
+    <div class="letter-input-buttons">
+      <button class="button" onclick="cancelLetter()">Cancel</button>
+      <button class="button" onclick="confirmLetter()">Place</button>
+    </div>
+  </div>
+
+  <div class="score-popup" id="scorePopup"></div>
+
+  <!-- Load socket.io -->
+  <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" integrity="sha384-mkQ3/7FUtcGyoppY6bz/PORYoGqOl7/aSUMn2ymDOJcapfS6PHqxhRTMh1RR0Q6+" crossorigin="anonymous"></script>
+  <!-- Load your wordlist -->
+  <script src="wordlist.js"></script>
+
+  <script>
+    /*const socket = io("http://localhost:8080");*/
+    const socket = io("wss://api.staycircle.co", {
+      path: "/wordgame/socket.io"
+    });
+
+    let gameState = null;
+    let myPlayerNum = null;
+    let selectedCell = null;
+    let gameCode = null;
+
+    // ---------- Word Validation ----------
+    function isValidWord(word) {
+      if (!window.WORD_LIST) {
+        console.error("WORD_LIST not loaded!");
+        return false;
+      }
+      const isValid = word.length >= 3 && window.WORD_LIST.has(word.toLowerCase());
+      console.log("isValidWord:", word, "=>", isValid);
+      return isValid;
+    }
+
+    function validateWords(words) {
+      return words.filter(w => isValidWord(w));
+    }
+
+    // ---------- Game Logic ----------
+    function createGame() {
+      socket.emit("createGame");
+    }
+
+    function joinGame() {
+      const code = document.getElementById("joinCode").value.toUpperCase().trim();
+      if (!code) {
+        document.getElementById("setupError").textContent = "Please enter a game code.";
+        return;
+      }
+      socket.emit("joinGame", code);
+    }
+
+    socket.on("gameCreated", (data) => {
+      gameCode = data.code;
+      myPlayerNum = 1;
+      gameState = {
+        grid: Array(36).fill(""),
+        owners: Array(36).fill(0),
+        currentPlayer: 1,
+        scores: [0, 0],
+        moveCount: 0,
+        status: "waiting"
+      };
+      showGameScreen();
+    });
+
+    socket.on("gameStart", (data) => {
+      console.log("gameStart received - myPlayerNum before:", myPlayerNum, "gameCode before:", gameCode);
+
+      // Only set player number if not already set (Player 1 already has it set)
+      if (myPlayerNum === null) {
+        myPlayerNum = 2;
+      }
+      // Set gameCode from data if available, otherwise keep existing
+      if (data.code && !gameCode) {
+        gameCode = data.code;
+      }
+      gameState = data.game;
+      console.log("After gameStart - myPlayerNum:", myPlayerNum, "gameCode:", gameCode);
+      showGameScreen();
+    });
+
+    socket.on("updateGame", (data) => {
+      gameState = data.game;
+      if (gameState.status === "finished") {
+        showResults();
+      } else {
+        renderGame();
+      }
+    });
+
+    socket.on("errorMsg", (msg) => {
+      document.getElementById("setupError").textContent = msg;
+    });
+
+    function showGameScreen() {
+      document.getElementById("setupScreen").style.display = "none";
+      document.getElementById("gameScreen").style.display = "block";
+
+      const url = window.location.href.split("?")[0] + "?game=" + gameCode;
+      document.getElementById("gameUrl").textContent = url;
+
+      if (gameState.status === "waiting") {
+        document.getElementById("waitingArea").style.display = "block";
+        document.getElementById("gameArea").style.display = "none";
+      } else {
+        document.getElementById("waitingArea").style.display = "none";
+        document.getElementById("gameArea").style.display = "block";
+        renderGame();
+      }
+    }
+
+    function renderGame() {
+      document.getElementById("player1Score").textContent = "?";
+      document.getElementById("player2Score").textContent = "?";
+
+      document.getElementById("player1Info").classList.toggle("active", gameState.currentPlayer === 1);
+      document.getElementById("player2Info").classList.toggle("active", gameState.currentPlayer === 2);
+
+      const isMyTurn = gameState.currentPlayer === myPlayerNum;
+      document.getElementById("turnIndicator").textContent = isMyTurn ? 
+        "🎮 Your Turn - Click a cell to place a letter" : 
+        "⏳ Opponent's Turn - Waiting for their move...";
+
+      const gridEl = document.getElementById("grid");
+      gridEl.innerHTML = "";
+
+      for (let i = 0; i < 36; i++) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+
+        if (gameState.grid[i]) {
+          cell.textContent = gameState.grid[i];
+          cell.classList.add("filled");
+          cell.classList.add(gameState.owners[i] === 1 ? "player1" : "player2");
+        } else if (isMyTurn) {
+          cell.onclick = () => selectCell(i);
+        }
+
+        gridEl.appendChild(cell);
+      }
+    }
+
+    function selectCell(index) {
+      selectedCell = index;
+      document.getElementById("overlay").classList.add("active");
+      document.getElementById("letterInput").classList.add("active");
+      document.getElementById("letterField").value = "";
+      document.getElementById("letterField").focus();
+    }
+
+    function cancelLetter() {
+      selectedCell = null;
+      document.getElementById("overlay").classList.remove("active");
+      document.getElementById("letterInput").classList.remove("active");
+    }
+
+    function confirmLetter() {
+      const letter = document.getElementById("letterField").value.toUpperCase();
+      if (!letter || !/[A-Z]/.test(letter)) {
+        alert("Please enter a valid letter (A-Z)");
+        return;
+      }
+
+      console.log("confirmLetter - myPlayerNum:", myPlayerNum, "gameCode:", gameCode, "selectedCell:", selectedCell);
+
+      if (!myPlayerNum || !gameCode) {
+        alert("Error: Game not properly initialized. Please refresh and try again.\nmyPlayerNum: " + myPlayerNum + "\ngameCode: " + gameCode);
+        console.error("myPlayerNum:", myPlayerNum, "gameCode:", gameCode);
+        return;
+      }
+
+      gameState.grid[selectedCell] = letter;
+      gameState.owners[selectedCell] = myPlayerNum;
+      gameState.moveCount++;
+
+      const newWords = findNewWords(selectedCell);
+      console.log("Found new words:", newWords);
+      let totalPoints = 0;
+      if (newWords.length > 0) {
+        totalPoints = newWords.reduce((sum, word) => sum + word.length, 0);
+        gameState.scores[myPlayerNum - 1] += totalPoints;
+        console.log("Added", totalPoints, "points. New score:", gameState.scores);
+      }
+
+      if (gameState.moveCount === 36) {
+        gameState.status = "finished";
+      }
+
+      socket.emit("placeLetter", {
+        code: gameCode,
+        index: selectedCell,
+        letter,
+        player: myPlayerNum,
+        scores: gameState.scores,
+        status: gameState.status
+      });
+
+      cancelLetter();
+    }
+
+    // ---------- WORD DETECTION ----------
+    function findNewWords(placedIndex) {
+      console.log("=== findNewWords called for index:", placedIndex);
+      const potentialWords = [];
+      const row = Math.floor(placedIndex / 6);
+      const col = placedIndex % 6;
+      console.log("Row:", row, "Col:", col);
+
+      // Horizontal
+      for (let startCol = 0; startCol <= col; startCol++) {
+        for (let endCol = col; endCol <= 5; endCol++) {
+          if (endCol - startCol + 1 >= 3) {
+            const word = extractWord(row, startCol, row, endCol, "h");
+            if (word) potentialWords.push(word);
+          }
+        }
+      }
+
+      // Vertical
+      for (let startRow = 0; startRow <= row; startRow++) {
+        for (let endRow = row; endRow <= 5; endRow++) {
+          if (endRow - startRow + 1 >= 3) {
+            const word = extractWord(startRow, col, endRow, col, "v");
+            if (word) potentialWords.push(word);
+          }
+        }
+      }
+
+      // Diagonal TL-BR containing cell
+      const diagTLBR = getDiagonalTLBR(row, col);
+      for (let i = 0; i < diagTLBR.length; i++) {
+        for (let j = i + 2; j < diagTLBR.length; j++) {
+          const positions = diagTLBR.slice(i, j + 1);
+          if (positions.some(p => p.row === row && p.col === col)) {
+            const word = positions.map(p => gameState.grid[p.row * 6 + p.col]).join("");
+            if (word.length >= 3 && !word.includes("")) potentialWords.push(word);
+          }
+        }
+      }
+
+      // Diagonal TR-BL containing cell
+      const diagTRBL = getDiagonalTRBL(row, col);
+      for (let i = 0; i < diagTRBL.length; i++) {
+        for (let j = i + 2; j < diagTRBL.length; j++) {
+          const positions = diagTRBL.slice(i, j + 1);
+          if (positions.some(p => p.row === row && p.col === col)) {
+            const word = positions.map(p => gameState.grid[p.row * 6 + p.col]).join("");
+            if (word.length >= 3 && !word.includes("")) potentialWords.push(word);
+          }
+        }
+      }
+
+      const uniqueWords = [...new Set(potentialWords.map(w => w.toLowerCase()))];
+      return validateWords(uniqueWords);
+    }
+
+    function extractWord(startRow, startCol, endRow, endCol, dir) {
+      let text = "";
+      if (dir === "h") {
+        for (let c = startCol; c <= endCol; c++) {
+          const letter = gameState.grid[startRow * 6 + c];
+          if (!letter) return null;
+          text += letter;
+        }
+      } else {
+        for (let r = startRow; r <= endRow; r++) {
+          const letter = gameState.grid[r * 6 + startCol];
+          if (!letter) return null;
+          text += letter;
+        }
+      }
+      return text;
+    }
+
+    function getDiagonalTLBR(row, col) {
+      const positions = [];
+      let r = row, c = col;
+      while (r > 0 && c > 0) { r--; c--; }
+      while (r < 6 && c < 6) {
+        positions.push({ row: r, col: c });
+        r++; c++;
+      }
+      return positions;
+    }
+
+    function getDiagonalTRBL(row, col) {
+      const positions = [];
+      let r = row, c = col;
+      while (r > 0 && c < 5) { r--; c++; }
+      while (r < 6 && c >= 0) {
+        positions.push({ row: r, col: c });
+        r++; c--;
+      }
+      return positions;
+    }
+
+    function showResults() {
+      document.getElementById("gameScreen").style.display = "none";
+      document.getElementById("resultsScreen").style.display = "block";
+      document.getElementById("finalBoardView").style.display = "block";
+      document.getElementById("scoreDetailsView").style.display = "none";
+
+      const p1Score = gameState.scores[0];
+      const p2Score = gameState.scores[1];
+
+      document.getElementById("finalPlayer1ScorePreview").textContent = p1Score;
+      document.getElementById("finalPlayer2ScorePreview").textContent = p2Score;
+
+      const finalGridEl = document.getElementById("finalGrid");
+      finalGridEl.innerHTML = "";
+
+      for (let i = 0; i < 36; i++) {
+        const cell = document.createElement("div");
+        cell.className = "cell filled";
+        cell.textContent = gameState.grid[i] || "";
+        if (gameState.grid[i]) {
+          cell.classList.add(gameState.owners[i] === 1 ? "player1" : "player2");
+        }
+        finalGridEl.appendChild(cell);
+      }
+
+      document.getElementById("finalPlayer1Score").textContent = p1Score;
+      document.getElementById("finalPlayer2Score").textContent = p2Score;
+
+      if (p1Score > p2Score) {
+        document.getElementById("winnerText").textContent = "Player 1 Wins! 🎉";
+      } else if (p2Score > p1Score) {
+        document.getElementById("winnerText").textContent = "Player 2 Wins! 🎉";
+      } else {
+        document.getElementById("winnerText").textContent = "It's a Tie! 🤝";
+      }
+
+      const wordListEl = document.getElementById("wordList");
+      wordListEl.innerHTML = "<h3>Words Found:</h3>";
+
+      const allWords = findAllWords();
+      if (allWords.length === 0) {
+        wordListEl.innerHTML += "<p>No valid words found!</p>";
+      } else {
+        allWords.forEach(wordInfo => {
+          const div = document.createElement("div");
+          div.className = `word-item player${wordInfo.player}`;
+          div.innerHTML = `<span>${wordInfo.word.toUpperCase()}</span><span>${wordInfo.word.length} pts</span>`;
+          wordListEl.appendChild(div);
+        });
+      }
+    }
+
+    function showScoreDetails() {
+      document.getElementById("finalBoardView").style.display = "none";
+      document.getElementById("scoreDetailsView").style.display = "block";
+    }
+
+    function showFinalBoard() {
+      document.getElementById("finalBoardView").style.display = "block";
+      document.getElementById("scoreDetailsView").style.display = "none";
+    }
+
+    function findAllWords() {
+      console.log("findAllWords called");
+      console.log("Current grid:", gameState.grid);
+      console.log("WORD_LIST loaded?", !!window.WORD_LIST);
+      const potentialWords = [];
+
+      // Horizontal
+      for (let row = 0; row < 6; row++) {
+        for (let startCol = 0; startCol < 6; startCol++) {
+          for (let endCol = startCol + 2; endCol <= 5; endCol++) {
+            const word = extractWord(row, startCol, row, endCol, "h");
+            if (word) {
+              const lastPlayer = gameState.owners[row * 6 + endCol];
+              potentialWords.push({ word, player: lastPlayer });
+            }
+          }
+        }
+      }
+
+      // Vertical
+      for (let col = 0; col < 6; col++) {
+        for (let startRow = 0; startRow < 6; startRow++) {
+          for (let endRow = startRow + 2; endRow <= 5; endRow++) {
+            const word = extractWord(startRow, col, endRow, col, "v");
+            if (word) {
+              const lastPlayer = gameState.owners[endRow * 6 + col];
+              potentialWords.push({ word, player: lastPlayer });
+            }
+          }
+        }
+      }
+
+      // Diagonals TL-BR
+      for (let startRow = 0; startRow < 6; startRow++) {
+        for (let startCol = 0; startCol < 6; startCol++) {
+          if (startRow === 0 || startCol === 0) {
+            let r = startRow, c = startCol;
+            const diagPositions = [];
+            while (r < 6 && c < 6) {
+              diagPositions.push({ row: r, col: c });
+              r++; c++;
+            }
+            for (let i = 0; i < diagPositions.length; i++) {
+              for (let j = i + 2; j < diagPositions.length; j++) {
+                const positions = diagPositions.slice(i, j + 1);
+                const word = positions.map(p => gameState.grid[p.row * 6 + p.col]).join("");
+                if (word.length >= 3 && !word.includes("")) {
+                  const lastPlayer = gameState.owners[positions[positions.length - 1].row * 6 + positions[positions.length - 1].col];
+                  potentialWords.push({ word, player: lastPlayer });
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Diagonals TR-BL
+      for (let startRow = 0; startRow < 6; startRow++) {
+        for (let startCol = 5; startCol >= 0; startCol--) {
+          if (startRow === 0 || startCol === 5) {
+            let r = startRow, c = startCol;
+            const diagPositions = [];
+            while (r < 6 && c >= 0) {
+              diagPositions.push({ row: r, col: c });
+              r++; c--;
+            }
+            for (let i = 0; i < diagPositions.length; i++) {
+              for (let j = i + 2; j < diagPositions.length; j++) {
+                const positions = diagPositions.slice(i, j + 1);
+                const word = positions.map(p => gameState.grid[p.row * 6 + p.col]).join("");
+                if (word.length >= 3 && !word.includes("")) {
+                  const lastPlayer = gameState.owners[positions[positions.length - 1].row * 6 + positions[positions.length - 1].col];
+                  potentialWords.push({ word, player: lastPlayer });
+                }
+              }
+            }
+          }
+        }
+      }
+
+      console.log("Potential words before filtering:", potentialWords.length);
+      potentialWords.forEach(item => console.log("  -", item.word));
+
+      const validWords = potentialWords.filter(item => isValidWord(item.word));
+      console.log("Valid words after filtering:", validWords.length);
+      return validWords;
+    }
+
+    function newGame() {
+      window.location.href = window.location.href.split("?")[0];
+    }
+
+    function copyLink(event) {
+      const url = window.location.href.split("?")[0] + "?game=" + gameCode;
+      navigator.clipboard.writeText(url).then(() => {
+        const button = event.target;
+        const originalText = button.textContent;
+        button.textContent = "Link Copied!";
+        setTimeout(() => {
+          button.textContent = originalText;
+        }, 2000);
+      }).catch(err => {
+        console.error("Clipboard error:", err);
+        // Fallback: create a temporary input element
+        const input = document.createElement("input");
+        input.value = url;
+        document.body.appendChild(input);
+        input.select();
+        try {
+          document.execCommand("copy");
+          const button = event.target;
+          const originalText = button.textContent;
+          button.textContent = "Link Copied!";
+          setTimeout(() => {
+            button.textContent = originalText;
+          }, 2000);
+        } catch (e) {
+          alert("Failed to copy link. Please copy manually: " + url);
+        }
+        document.body.removeChild(input);
+      });
+    }
+
+    document.getElementById("letterField").addEventListener("keypress", (e) => {
+      if (e.key === "Enter") confirmLetter();
+    });
+
+    // Initialization on page load
+    window.addEventListener("DOMContentLoaded", () => {
+      // Check if wordlist loaded
+      if (!window.WORD_LIST) {
+        console.error("ERROR: WORD_LIST not loaded! Check if wordlist.js is loaded correctly.");
+        alert("Error: Word dictionary not loaded. The game may not work correctly.");
+      } else {
+        console.log("WORD_LIST loaded successfully with", window.WORD_LIST.size, "words");
+      }
+
+      // Auto-join if there's a game code in the URL
+      const urlParams = new URLSearchParams(window.location.search);
+      const gameCodeFromUrl = urlParams.get("game");
+      if (gameCodeFromUrl) {
+        // Set the gameCode immediately from URL
+        gameCode = gameCodeFromUrl;
+        console.log("Set gameCode from URL:", gameCode);
+
+        document.getElementById("joinCode").value = gameCodeFromUrl;
+        // Wait for socket to connect before joining
+        const attemptJoin = () => {
+          console.log("Auto-joining game:", gameCodeFromUrl);
+          joinGame();
+        };
+
+        if (socket.connected) {
+          attemptJoin();
+        } else {
+          socket.once("connect", attemptJoin);
+        }
+      }
+    });
+  </script>
+</body>
+</html>
